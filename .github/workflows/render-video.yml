@@ -1,0 +1,68 @@
+name: Render video
+
+# Render Remotion di GitHub Actions.
+# - Manual: tab Actions -> Render video -> Run workflow
+# - Otomatis: setiap push yang mengubah src/ atau public/
+# Hasil MP4 diunduh dari Artifacts pada run tersebut (bukan commit ke repo).
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/render-video.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Browser headless Remotion di-cache supaya run berikutnya tidak
+      # mengunduh ulang (ini overhead terbesar di runner baru).
+      - name: Cache Remotion browser
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.remotion
+          key: remotion-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Generate music from code
+        run: python3 scripts/generate-music.py
+
+      - name: Render MP4 1080x1920
+        run: |
+          mkdir -p out
+          echo "render_start=$(date +%s)" >> "$GITHUB_ENV"
+          command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          npx remotion render src/index.ts BooneVideoEditor out/boone-video-editor-demo.mp4 --concurrency=100%
+
+      - name: Validate output
+        run: |
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate \
+            -show_entries format=duration,size -of default=noprint_wrappers=1 \
+            out/boone-video-editor-demo.mp4
+
+      - name: Upload video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: boone-video-editor-demo
+          path: out/boone-video-editor-demo.mp4
+          retention-days: 14
