@@ -1,6 +1,7 @@
 # Boone Video Editor — Remotion demo
 
-Demo video vertikal 1080×1920 (15 detik) dengan Remotion: motion graphics,
+Dongeng anak vertikal 1080×1920 (60 detik) "Kiki Kancil dan Bintang Kecil"
+dengan Remotion: animasi flat 2D digambar dari kode,
 caption karaoke, dan musik yang digenerate dari kode. Repo ini juga dipakai
 untuk benchmark render di GitHub Actions.
 
